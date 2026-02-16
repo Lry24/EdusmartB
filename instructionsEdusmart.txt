@@ -1,0 +1,486 @@
+📌 ARCHITECTURE DU PROJET
+
+com.edusmart
+│
+├── configuration
+├── controleur
+├── service
+│    ├── implementation
+├── repository
+├── modele
+│    ├── entite
+│    ├── dto
+│    ├── enumeration
+├── securite
+├── exception
+├── utilitaire
+
+📌 CONFIGURATION FIREBASE
+📁 package: configuration
+
+Créer :
+
+ConfigurationFirebase.java
+
+Initialise Firebase Admin SDK
+
+Charge fichier serviceAccount.json
+
+Bean FirebaseApp
+
+📌 SÉCURITÉ (VALIDATION TOKEN FIREBASE UNIQUEMENT)
+
+⚠ On ne gère PAS les mots de passe ici.
+
+📁 package: securite
+
+Créer :
+
+FiltreAuthentificationFirebase.java
+
+Intercepte chaque requête
+
+Récupère le header :
+
+Authorization: Bearer <token>
+
+
+Vérifie token via :
+
+FirebaseAuth.getInstance().verifyIdToken(token)
+
+
+Injecte l'UID Firebase dans le contexte
+
+ConfigurationSecurite.java
+
+Désactive formLogin
+
+Désactive session
+
+Active filtre Firebase
+
+📌 ENUMERATIONS (modele/enumeration)
+
+Créer :
+
+RoleUtilisateur.java
+
+ETUDIANT
+
+ENSEIGNANT
+
+ADMIN
+
+NiveauPriorite.java
+
+FAIBLE
+
+MOYEN
+
+ELEVE
+
+TypeNotification.java
+
+RAPPEL
+
+AVERTISSEMENT
+
+INFORMATION
+
+TypeNote.java
+
+EXAMEN
+
+TEST
+
+DEVOIR
+
+📌 ENTITÉS (modele/entite)
+👤 1️⃣ Utilisateur.java
+
+Champs :
+
+id
+
+uidFirebase
+
+prenom
+
+nom
+
+email
+
+role (RoleUtilisateur)
+
+photoProfil
+
+dateCreation
+
+Relations :
+
+1 utilisateur → plusieurs Messages envoyés
+
+1 utilisateur → plusieurs Notes
+
+1 utilisateur → plusieurs TentativesQuiz
+
+📚 2️⃣ Matiere.java
+
+id
+
+nom
+
+description
+
+codeCouleur
+
+enseignant (ManyToOne Utilisateur)
+
+📖 3️⃣ Cours.java
+
+id
+
+titre
+
+description
+
+matiere (ManyToOne)
+
+urlPdf
+
+urlVideo
+
+telechargeable (boolean)
+
+dateCreation
+
+📝 4️⃣ Quiz.java
+
+id
+
+titre
+
+cours (ManyToOne)
+
+dureeLimite
+
+pointsTotal
+
+❓ 5️⃣ Question.java
+
+id
+
+quiz (ManyToOne)
+
+intitule
+
+optionsJson
+
+reponseCorrecte
+
+points
+
+📊 6️⃣ TentativeQuiz.java
+
+id
+
+etudiant (ManyToOne Utilisateur)
+
+quiz (ManyToOne)
+
+score
+
+dateTentative
+
+📈 7️⃣ Note.java
+
+id
+
+etudiant (ManyToOne Utilisateur)
+
+matiere (ManyToOne)
+
+valeur
+
+type (TypeNote)
+
+dateEvaluation
+
+📌 8️⃣ Tache.java
+
+id
+
+titre
+
+description
+
+dateEcheance
+
+priorite (NiveauPriorite)
+
+matiere
+
+etudiant
+
+terminee (boolean)
+
+📬 9️⃣ Message.java
+
+id
+
+expediteur (Utilisateur)
+
+destinataire (Utilisateur)
+
+contenu
+
+urlFichier
+
+dateEnvoi
+
+lu (boolean)
+
+🔔 1️⃣0️⃣ Notification.java
+
+id
+
+utilisateur
+
+titre
+
+message
+
+type (TypeNotification)
+
+dateCreation
+
+lue (boolean)
+
+📌 REPOSITORIES
+
+Créer :
+
+UtilisateurRepository
+
+MatiereRepository
+
+CoursRepository
+
+QuizRepository
+
+QuestionRepository
+
+TentativeQuizRepository
+
+NoteRepository
+
+TacheRepository
+
+MessageRepository
+
+NotificationRepository
+
+Tous extends JpaRepository<Entite, Long>
+
+📌 SERVICES
+📁 service
+
+Créer interfaces :
+
+ServiceUtilisateur
+
+ServiceTableauDeBord
+
+ServiceCours
+
+ServiceQuiz
+
+ServiceNote
+
+ServiceTache
+
+ServiceMessage
+
+ServiceNotification
+
+ServiceStatistique
+
+📁 service/implementation
+
+Créer implémentations correspondantes.
+
+📌 LOGIQUE MÉTIER PAR ÉCRAN
+🟢 Écran 1 : Tableau de bord
+
+Dans ServiceTableauDeBord
+
+Méthodes :
+
+obtenirPlanningDuJour(uidFirebase)
+
+obtenirTachesEnCours(uidFirebase)
+
+obtenirQuizProchains(uidFirebase)
+
+calculerProgressionParMatiere(uidFirebase)
+
+Progression :
+
+progression = (moyenneMatiere / 20) * 100
+
+
+Retourner : TableauDeBordDTO
+
+🟢 Écran 2 : Cours & Leçons
+
+Dans ServiceCours
+
+obtenirCoursParMatiere()
+
+ajouterCours()
+
+detailCours()
+
+telechargerCours()
+
+Dans ServiceQuiz
+
+soumettreQuiz()
+
+calculerScore()
+
+obtenirQuizParCours()
+
+Logique :
+
+Calcul automatique score
+
+Enregistrer TentativeQuiz
+
+Si score < seuil → créer Notification
+
+🟢 Écran 3 : Suivi & Statistiques
+
+Dans ServiceStatistique
+
+obtenirMoyenneParMatiere()
+
+comparaisonHebdomadaire()
+
+comparaisonMensuelle()
+
+genererDonneesGraphique()
+
+Si baisse performance → Notification AVERTISSEMENT
+
+🟢 Écran 4 : Profil & Messagerie
+Profil (ServiceUtilisateur)
+
+obtenirProfil(uidFirebase)
+
+modifierProfil()
+
+supprimerCompte()
+
+Messagerie (ServiceMessage)
+
+envoyerMessage()
+
+obtenirConversation()
+
+marquerCommeLu()
+
+Créer notification à réception message.
+
+📌 CONTROLEURS
+
+Créer :
+
+ControleurUtilisateur
+
+ControleurTableauDeBord
+
+ControleurCours
+
+ControleurQuiz
+
+ControleurNote
+
+ControleurTache
+
+ControleurMessage
+
+ControleurNotification
+
+ControleurStatistique
+
+Tous avec :
+
+@RequestMapping("/api/...")
+
+📌 DTO À CRÉER (modele/dto)
+
+ReponseTableauDeBordDTO
+
+CoursDTO
+
+SoumissionQuizDTO
+
+ResultatQuizDTO
+
+MessageDTO
+
+StatistiqueDTO
+
+NoteDTO
+
+ProfilUtilisateurDTO
+
+📌 LOGIQUE FIREBASE IMPORTANTE
+
+✔ L'application Flutter gère :
+
+Création compte
+
+Connexion
+
+Reset mot de passe
+
+✔ Le backend :
+
+Vérifie uniquement le token Firebase
+
+Récupère UID
+
+Associe UID à Utilisateur en base
+
+Crée Utilisateur si première connexion
+
+📌 BONUS AVANCÉ
+
+Scheduler pour rappels automatiques (@Scheduled)
+
+WebSocket pour messagerie temps réel
+
+Soft delete
+
+Pagination
+
+Upload vers Firebase Storage
+
+📌 Résumé technique backend
+
+Spring Boot
+
+Spring Data JPA
+
+Firebase Admin SDK
+
+PostgreSQL ou MySQL
+
+Lombok
+
+Validation
+
+Swagger
